@@ -1,0 +1,1684 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>FERI! — Nakhoda Kepri</title>
+<style>
+  :root{
+    --sea:#073b40; --sea2:#0a5257; --sea3:#0e6b6e;
+    --paper:#f7edd6; --paper2:#fff8e8; --ink:#173a3e; --ink-soft:#4a6560;
+    --coral:#f2603c; --coral-dark:#cf4a2b; --brass:#c9973f; --brass-dark:#a67c2e;
+    --good:#1e8a5a; --bad:#c93a2e; --line:#e2d3ae;
+    --shadow:0 10px 28px rgba(2,32,34,.35);
+    --radius:18px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:ui-rounded,"Arial Rounded MT Bold","Hiragino Maru Gothic ProN",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(120% 70% at 50% -10%, #12707a 0%, var(--sea2) 45%, var(--sea) 100%);
+    color:var(--ink);
+    min-height:100dvh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; opacity:.5;
+    background:
+      repeating-linear-gradient(0deg, transparent 0 47px, rgba(247,237,214,.05) 47px 48px),
+      repeating-linear-gradient(90deg, transparent 0 47px, rgba(247,237,214,.05) 47px 48px);
+  }
+  body.sailing{overflow:hidden;}
+  #app{position:relative; max-width:560px; margin:0 auto; padding:14px 14px 28px;}
+  body.sailing #app{padding:8px 10px 10px; height:100dvh; display:flex; flex-direction:column;}
+  .screen{display:none;}
+  .screen.active{display:block; animation:rise .35s ease both;}
+  body.sailing .screen.active{display:flex; flex-direction:column; flex:1; min-height:0;}
+  @keyframes rise{from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:none;}}
+  @media (prefers-reduced-motion: reduce){ .screen.active{animation:none;} }
+
+  /* ---------- typography & shared ---------- */
+  h1,h2,h3{margin:0; line-height:1.08; letter-spacing:.01em;}
+  p{margin:0;}
+  .paper{
+    background:linear-gradient(180deg,var(--paper2),var(--paper));
+    border:2px solid var(--line); border-radius:var(--radius);
+    box-shadow:var(--shadow);
+  }
+  .btn{
+    appearance:none; border:0; cursor:pointer; font:inherit; font-weight:900;
+    border-radius:16px; min-height:56px; padding:14px 20px; font-size:1.05rem;
+    color:#fff8e8; background:linear-gradient(180deg,#ff7a52,var(--coral) 55%,var(--coral-dark));
+    box-shadow:0 5px 0 #9c3a20, 0 12px 22px rgba(2,32,34,.35);
+    transition:transform .08s ease, filter .15s ease; touch-action:manipulation;
+    display:inline-flex; align-items:center; justify-content:center; gap:8px; text-align:center;
+  }
+  .btn:active{transform:translateY(3px); box-shadow:0 2px 0 #9c3a20, 0 6px 14px rgba(2,32,34,.35);}
+  .btn:disabled{filter:grayscale(.7) opacity(.55); cursor:not-allowed; transform:none;}
+  .btn.secondary{
+    background:linear-gradient(180deg,#fdf6e0,#f1e2bc); color:var(--ink);
+    box-shadow:0 5px 0 var(--brass-dark), 0 12px 22px rgba(2,32,34,.3);
+    border:2px solid var(--brass);
+  }
+  .btn.secondary:active{box-shadow:0 2px 0 var(--brass-dark), 0 6px 14px rgba(2,32,34,.3);}
+  .btn.teal{background:linear-gradient(180deg,#15919a,var(--sea3) 55%,#0a5257); box-shadow:0 5px 0 #06393d,0 12px 22px rgba(2,32,34,.35);}
+  .btn.teal:active{box-shadow:0 2px 0 #06393d,0 6px 14px rgba(2,32,34,.35);}
+  .btn.block{width:100%;}
+  .chips{display:flex; flex-wrap:wrap; gap:8px;}
+  .chip{
+    background:rgba(247,237,214,.14); border:1.5px dashed rgba(247,237,214,.45);
+    color:var(--paper); border-radius:999px; padding:7px 13px; font-weight:800; font-size:.86rem;
+  }
+  .chip b{color:#ffd98a;}
+  .chip.on-paper{background:#f3e7c8; border-color:var(--brass); color:var(--ink);}
+  .chip.on-paper b{color:var(--coral-dark);}
+  .kicker{font-size:.78rem; font-weight:900; letter-spacing:.14em; text-transform:uppercase; color:var(--brass-dark);}
+  .money{font-variant-numeric:tabular-nums; white-space:nowrap;}
+
+  /* ---------- menu ---------- */
+  .menu-hero{position:relative; border-radius:22px; overflow:hidden; box-shadow:var(--shadow); border:2px solid rgba(247,237,214,.35);}
+  #menuCanvas{display:block; width:100%; height:300px;}
+  .menu-title{
+    position:absolute; inset:auto 0 0 0; padding:44px 18px 14px; text-align:center;
+    background:linear-gradient(180deg,transparent,rgba(4,43,47,.88) 55%);
+    color:var(--paper); pointer-events:none;
+  }
+  .menu-title h1{font-size:3.4rem; font-weight:900; letter-spacing:.02em; color:#fff8e8; text-shadow:0 4px 0 rgba(207,74,43,.85), 0 10px 24px rgba(0,0,0,.45);}
+  .menu-title .sub{font-size:1.15rem; font-weight:900; letter-spacing:.34em; text-transform:uppercase; color:#ffd98a; margin-top:2px;}
+  .menu-body{margin-top:14px; padding:18px;}
+  .menu-body .lede{font-size:1rem; line-height:1.55; color:var(--ink); font-weight:600;}
+  .menu-stats{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:16px 0;}
+  .menu-stats .stat{background:#f3e7c8; border:1.5px dashed var(--brass); border-radius:14px; padding:10px 6px; text-align:center;}
+  .menu-stats .stat .big{font-size:1.35rem; font-weight:900; color:var(--sea2);}
+  .menu-stats .stat .lbl{font-size:.72rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-soft);}
+  .menu-actions{display:grid; gap:12px;}
+  #bestRecord{margin-top:14px; text-align:center; font-weight:800; color:var(--ink-soft); font-size:.92rem;}
+  #bestRecord b{color:var(--brass-dark);}
+  .menu-foot{margin-top:14px; text-align:center; color:rgba(247,237,214,.75); font-size:.82rem; font-weight:700;}
+
+  /* ---------- how to ---------- */
+  .overlay{
+    position:fixed; inset:0; z-index:40; display:none; align-items:center; justify-content:center;
+    background:rgba(3,34,37,.72); padding:18px;
+  }
+  .overlay.open{display:flex;}
+  .overlay .sheet{max-width:500px; width:100%; max-height:88dvh; overflow:auto; padding:22px;}
+  .overlay h2{font-size:1.5rem; margin-bottom:12px;}
+  .how-list{margin:0 0 18px; padding:0; list-style:none; display:grid; gap:12px;}
+  .how-list li{display:flex; gap:12px; line-height:1.5; font-weight:600;}
+  .how-list .n{
+    flex:0 0 30px; height:30px; border-radius:50%; background:var(--coral); color:#fff8e8;
+    font-weight:900; display:flex; align-items:center; justify-content:center; margin-top:1px;
+  }
+
+  /* ---------- day header / route ---------- */
+  .day-head{color:var(--paper); margin:4px 2px 12px;}
+  .day-head h2{font-size:2rem; font-weight:900; color:#fff8e8;}
+  .day-head .route-line{font-weight:800; color:#ffd98a; margin-top:2px;}
+  .day-head .chips{margin-top:12px;}
+  .briefing{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px;}
+  @media (max-width:420px){ .briefing{grid-template-columns:1fr;} }
+  .brief-card{padding:14px 16px;}
+  .brief-card .kicker{margin-bottom:4px;}
+  .brief-card .big{font-size:1.3rem; font-weight:900;}
+  .brief-card .desc{font-size:.9rem; line-height:1.45; color:var(--ink-soft); font-weight:600; margin-top:3px;}
+  .weather-dots{display:flex; gap:5px; margin-top:8px;}
+  .weather-dots i{width:26px; height:8px; border-radius:99px; background:#e6d7b0;}
+  .weather-dots i.on{background:var(--coral);}
+  .section-title{color:var(--paper); font-size:1.15rem; font-weight:900; margin:16px 2px 10px; display:flex; justify-content:space-between; align-items:baseline; gap:10px;}
+  .section-title small{color:rgba(247,237,214,.7); font-weight:700; font-size:.8rem;}
+  .route-list{display:grid; gap:12px;}
+  .route-card{
+    text-align:left; width:100%; font:inherit; cursor:pointer; padding:16px;
+    position:relative; transition:transform .1s ease, outline-color .1s ease;
+    outline:3px solid transparent; outline-offset:-3px;
+  }
+  .route-card:active{transform:scale(.99);}
+  .route-card.selected{outline-color:var(--coral); background:linear-gradient(180deg,#fff3da,#fbe9c4);}
+  .route-card.locked{opacity:.62; cursor:not-allowed; filter:saturate(.55);}
+  .route-top{display:flex; justify-content:space-between; align-items:flex-start; gap:12px;}
+  .route-name{font-size:1.28rem; font-weight:900; line-height:1.15;}
+  .route-from{font-size:.88rem; font-weight:700; color:var(--ink-soft); margin-top:3px; line-height:1.4;}
+  .fare{text-align:right; flex:0 0 auto;}
+  .fare .amt{font-size:1.12rem; font-weight:900; color:var(--coral-dark);}
+  .fare .per{font-size:.72rem; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-soft);}
+  .route-meta{display:flex; flex-wrap:wrap; gap:7px; margin-top:12px;}
+  .tag{font-size:.8rem; font-weight:800; border-radius:999px; padding:5px 11px; background:#eef0dc; color:var(--sea2); border:1.5px solid #d8dcb8;}
+  .tag.warn{background:#fde3d7; border-color:#f3b393; color:#9c3a20;}
+  .tag.gold{background:#f7e7bd; border-color:var(--brass); color:#7c5a16;}
+  .route-est{display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:13px; padding-top:12px; border-top:2px dashed var(--line);}
+  .route-est .pax{font-weight:800; font-size:.95rem;}
+  .route-est .pax small{display:block; color:var(--ink-soft); font-weight:700; font-size:.78rem;}
+  .route-est .gross{text-align:right;}
+  .route-est .gross .amt{font-size:1.15rem; font-weight:900; color:var(--good);}
+  .route-est .gross small{display:block; color:var(--ink-soft); font-weight:700; font-size:.78rem;}
+  .lock-note{margin-top:12px; font-weight:900; color:#7c5a16; background:#f7e7bd; border:1.5px dashed var(--brass); border-radius:12px; padding:9px 12px; font-size:.92rem;}
+  .sticky-bar{
+    position:sticky; bottom:calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    margin-top:16px; padding:12px; display:flex; gap:12px; align-items:center; z-index:5;
+  }
+  .sticky-bar .summary{flex:1; min-width:0; font-weight:800; font-size:.92rem; line-height:1.4;}
+  .sticky-bar .summary small{display:block; color:var(--ink-soft); font-weight:700;}
+  .sticky-bar .btn{flex:0 0 auto; padding-left:26px; padding-right:26px;}
+
+  /* ---------- sailing ---------- */
+  .hud{
+    display:flex; align-items:center; gap:10px; color:var(--paper);
+    padding:2px 2px 8px; font-weight:800;
+  }
+  .hud .dest{min-width:0; flex:1;}
+  .hud .dest .t{font-size:1.02rem; font-weight:900; color:#fff8e8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .hud .dest .d{font-size:.78rem; color:#ffd98a; font-weight:800; letter-spacing:.06em; text-transform:uppercase;}
+  .hud-btn{
+    appearance:none; border:2px solid rgba(247,237,214,.5); background:rgba(247,237,214,.12);
+    color:var(--paper); font:inherit; font-weight:900; font-size:.82rem; border-radius:12px;
+    min-width:52px; min-height:44px; padding:6px 10px; cursor:pointer; touch-action:manipulation;
+  }
+  .hud-btn:active{background:rgba(247,237,214,.3);}
+  .progress-wrap{padding:0 2px 8px;}
+  .progress-track{height:14px; border-radius:99px; background:rgba(247,237,214,.18); border:1.5px dashed rgba(247,237,214,.5); position:relative; overflow:visible;}
+  .progress-fill{height:100%; width:0%; border-radius:99px; background:repeating-linear-gradient(-45deg,var(--coral) 0 12px,#ff8a5f 12px 24px); transition:width .15s linear;}
+  .progress-labels{display:flex; justify-content:space-between; color:rgba(247,237,214,.85); font-size:.75rem; font-weight:800; margin-top:4px;}
+  .gauges{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; padding-bottom:8px;}
+  .gauge{background:rgba(247,237,214,.12); border:1.5px solid rgba(247,237,214,.35); border-radius:12px; padding:7px 10px; color:var(--paper);}
+  .gauge .lbl{font-size:.68rem; font-weight:900; letter-spacing:.1em; text-transform:uppercase; color:#ffd98a; display:flex; justify-content:space-between;}
+  .gauge .val{font-size:1.05rem; font-weight:900; color:#fff8e8; line-height:1.2;}
+  .gauge .bar{height:7px; border-radius:99px; background:rgba(0,0,0,.35); margin-top:4px; overflow:hidden;}
+  .gauge .bar i{display:block; height:100%; border-radius:99px; background:var(--good); transition:width .2s ease;}
+  .gauge .bar i.mid{background:var(--brass);}
+  .gauge .bar i.low{background:var(--bad);}
+  .sea-wrap{position:relative; flex:1; min-height:300px; border-radius:18px; overflow:hidden; border:2px solid rgba(247,237,214,.4); box-shadow:var(--shadow); background:#0a5257;}
+  #gameCanvas{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none;}
+  .controls{display:grid; grid-template-columns:1.25fr 1fr 1fr 1.25fr; gap:10px; padding-top:10px;}
+  .ctl{
+    appearance:none; font:inherit; font-weight:900; cursor:pointer; border-radius:18px;
+    min-height:72px; font-size:1.05rem; color:#fff8e8; touch-action:none; user-select:none; -webkit-user-select:none;
+    border:2px solid rgba(247,237,214,.45); background:linear-gradient(180deg,rgba(247,237,214,.22),rgba(247,237,214,.08));
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+  }
+  .ctl .arrow{font-size:1.5rem; line-height:1;}
+  .ctl small{font-size:.68rem; letter-spacing:.12em; color:#ffd98a;}
+  .ctl.held{background:linear-gradient(180deg,#ff8a5f,var(--coral)); border-color:#ffd98a;}
+  .ctl.gas{background:linear-gradient(180deg,#1fae72,#128a58); border-color:rgba(255,248,232,.5);}
+  .ctl.brake{background:linear-gradient(180deg,#e0a83c,#b97f22); border-color:rgba(255,248,232,.5);}
+  .ctl.gas.held,.ctl.brake.held{filter:brightness(1.25);}
+  .sail-hint{text-align:center; color:rgba(247,237,214,.7); font-size:.78rem; font-weight:700; padding-top:8px;}
+
+  /* ---------- result / shop / final ---------- */
+  .panel{padding:20px;}
+  .panel h2{font-size:1.65rem; font-weight:900;}
+  .panel .sub{color:var(--ink-soft); font-weight:700; margin-top:5px; line-height:1.5;}
+  .ledger{margin:18px 0 6px; display:grid;}
+  .ledger .row{display:flex; justify-content:space-between; gap:14px; padding:8px 2px; border-bottom:1.5px dashed var(--line); font-weight:700;}
+  .ledger .row .what{line-height:1.4;}
+  .ledger .row .what small{display:block; color:var(--ink-soft); font-weight:600; font-size:.82rem;}
+  .ledger .row .amt{font-weight:900; white-space:nowrap;}
+  .ledger .row .amt.plus{color:var(--good);}
+  .ledger .row .amt.minus{color:var(--bad);}
+  .ledger .row.total{border-bottom:0; border-top:3px solid var(--brass); margin-top:6px; padding-top:14px; font-size:1.12rem;}
+  .verdict{border-radius:14px; padding:13px 15px; font-weight:800; line-height:1.5; margin:14px 0;}
+  .verdict.good{background:#e2f2e4; border:1.5px dashed var(--good); color:#145c3a;}
+  .verdict.bad{background:#fde3d7; border:1.5px dashed var(--bad); color:#8c2b20;}
+  .verdict.info{background:#f7e7bd; border:1.5px dashed var(--brass); color:#6e5010;}
+  .stack{display:grid; gap:12px; margin-top:16px;}
+
+  .shop-list{display:grid; gap:12px; margin-top:14px;}
+  .shop-item{padding:16px; display:flex; gap:14px; align-items:center;}
+  .shop-item .info{flex:1; min-width:0;}
+  .shop-item h3{font-size:1.12rem; font-weight:900;}
+  .shop-item .desc{font-size:.88rem; color:var(--ink-soft); font-weight:600; line-height:1.45; margin-top:3px;}
+  .pips{display:flex; gap:5px; margin-top:8px;}
+  .pips i{width:30px; height:9px; border-radius:99px; background:#e6d7b0;}
+  .pips i.on{background:var(--brass);}
+  .buy-btn{flex:0 0 auto; min-width:118px; flex-direction:column; gap:0; padding:12px 14px;}
+  .buy-btn .price{font-size:.95rem;}
+  .buy-btn small{font-size:.68rem; letter-spacing:.1em; text-transform:uppercase; opacity:.85;}
+
+  .final-hero{text-align:center; padding:26px 20px 20px;}
+  .final-hero .kicker{color:var(--brass-dark);}
+  .gelar{font-size:2.3rem; font-weight:900; color:var(--sea2); margin:8px 0 4px; line-height:1.12;}
+  .record-badge{
+    display:none; margin:14px auto 0; width:fit-content; background:linear-gradient(180deg,#ff8a5f,var(--coral));
+    color:#fff8e8; font-weight:900; letter-spacing:.12em; padding:9px 20px; border-radius:999px;
+    box-shadow:0 6px 18px rgba(207,74,43,.45); transform:rotate(-2deg);
+  }
+  .record-badge.show{display:block;}
+  .final-stats{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:18px;}
+  .final-stats .stat{background:#f3e7c8; border:1.5px dashed var(--brass); border-radius:14px; padding:13px 10px; text-align:center;}
+  .final-stats .stat .big{font-size:1.3rem; font-weight:900; color:var(--sea2);}
+  .final-stats .stat .lbl{font-size:.72rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-soft); margin-top:2px;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ MENU ============ -->
+  <section id="screen-menu" class="screen">
+    <div class="menu-hero">
+      <canvas id="menuCanvas" width="560" height="300" aria-label="Peta laut Kepulauan Riau dengan feri berlayar"></canvas>
+      <div class="menu-title">
+        <h1>FERI!</h1>
+        <div class="sub">Nakhoda Kepri</div>
+      </div>
+    </div>
+    <div class="paper menu-body">
+      <p class="lede">Tujuh hari jadi nakhoda feri dari Batam. Pilih rute, kemudikan kapal melewati pompong dan karang, jaga penumpang tetap senang, lalu pulang membawa laba. Saldo awalmu <b class="money">Rp4.000.000</b> — jangan sampai karam atau bangkrut.</p>
+      <div class="menu-stats">
+        <div class="stat"><div class="big">7</div><div class="lbl">Hari Kampanye</div></div>
+        <div class="stat"><div class="big">6</div><div class="lbl">Rute Kepri</div></div>
+        <div class="stat"><div class="big">60</div><div class="lbl">Kursi Awal</div></div>
+      </div>
+      <div class="menu-actions">
+        <button id="btnStart" class="btn block" type="button">Mulai Berlayar</button>
+        <button id="btnHow" class="btn secondary block" type="button">Cara Main</button>
+      </div>
+      <p id="bestRecord"></p>
+    </div>
+    <p class="menu-foot">Tarif rute mengikuti tarif resmi BP Batam 2026.</p>
+  </section>
+
+  <!-- ============ PILIH RUTE ============ -->
+  <section id="screen-route" class="screen">
+    <div class="day-head">
+      <h2 id="dayTitle">Hari ke-1</h2>
+      <p class="route-line" id="daySub">Pilih rute pelayaran hari ini</p>
+      <div class="chips" id="statChips"></div>
+    </div>
+    <div class="briefing">
+      <div class="paper brief-card" id="weatherCard"></div>
+      <div class="paper brief-card" id="eventCard"></div>
+    </div>
+    <h3 class="section-title">Rute dari Batam <small>ketuk kartu untuk memilih</small></h3>
+    <div class="route-list" id="routeList"></div>
+    <div class="paper sticky-bar">
+      <div class="summary" id="sailSummary"></div>
+      <button id="btnSail" class="btn" type="button">Berangkat</button>
+    </div>
+  </section>
+
+  <!-- ============ BERLAYAR ============ -->
+  <section id="screen-sail" class="screen">
+    <div class="hud">
+      <div class="dest">
+        <div class="d" id="hudDay">Hari ke-1</div>
+        <div class="t" id="hudDest">Tujuan</div>
+      </div>
+      <button id="btnSound" class="hud-btn" type="button">Suara: Nyala</button>
+      <button id="btnPause" class="hud-btn" type="button">Jeda</button>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-labels"><span id="progressFrom">Batam</span><span id="progressPct">0%</span><span id="progressTo">Tujuan</span></div>
+    </div>
+    <div class="gauges">
+      <div class="gauge">
+        <div class="lbl"><span>Kecepatan</span></div>
+        <div class="val"><span id="hudSpeed">30</span> <small>knot</small></div>
+        <div class="bar"><i id="speedFill" style="width:50%"></i></div>
+      </div>
+      <div class="gauge">
+        <div class="lbl"><span>Lambung</span><span id="hudHull">100</span></div>
+        <div class="val" id="hudHullTxt">Utuh</div>
+        <div class="bar"><i id="hullFill" style="width:100%"></i></div>
+      </div>
+      <div class="gauge">
+        <div class="lbl"><span>Kepuasan</span><span id="hudSat">80</span></div>
+        <div class="val"><span id="hudPax">0</span> <small>penumpang</small></div>
+        <div class="bar"><i id="satFill" style="width:80%"></i></div>
+      </div>
+    </div>
+    <div class="sea-wrap" id="seaWrap">
+      <canvas id="gameCanvas" aria-label="Area pelayaran. Seret ke kiri atau kanan untuk mengemudi."></canvas>
+    </div>
+    <div class="controls">
+      <button id="btnLeft" class="ctl" type="button"><span class="arrow">&#8592;</span><small>KIRI</small></button>
+      <button id="btnBrake" class="ctl brake" type="button"><span class="arrow">&#9660;</span><small>REM</small></button>
+      <button id="btnGas" class="ctl gas" type="button"><span class="arrow">&#9650;</span><small>GAS</small></button>
+      <button id="btnRight" class="ctl" type="button"><span class="arrow">&#8594;</span><small>KANAN</small></button>
+    </div>
+    <p class="sail-hint">Tahan tombol untuk belok dan mengatur kecepatan, atau seret di layar laut. Lewati cincin kuningan untuk bonus Rp100.000.</p>
+  </section>
+
+  <!-- ============ HASIL ============ -->
+  <section id="screen-result" class="screen">
+    <div class="paper panel">
+      <p class="kicker" id="resultKicker">Laporan Pelayaran</p>
+      <h2 id="resultTitle">Sandar di Tujuan</h2>
+      <p class="sub" id="resultSub"></p>
+      <div class="ledger" id="resultRows"></div>
+      <div class="verdict info" id="resultVerdict"></div>
+      <div class="stack">
+        <button id="btnToShop" class="btn block" type="button">Ke Bengkel Kapal</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TOKO ============ -->
+  <section id="screen-shop" class="screen">
+    <div class="day-head">
+      <h2>Bengkel Kapal</h2>
+      <p class="route-line" id="shopSub">Upgrade sebelum pelayaran berikutnya</p>
+      <div class="chips" id="shopStats"></div>
+    </div>
+    <div class="shop-list" id="shopList"></div>
+    <div class="stack">
+      <button id="btnNextDay" class="btn block" type="button">Hari Berikutnya</button>
+    </div>
+  </section>
+
+  <!-- ============ FINAL ============ -->
+  <section id="screen-final" class="screen">
+    <div class="paper final-hero">
+      <p class="kicker">Kampanye 7 Hari Selesai</p>
+      <div class="gelar" id="finalTitle">Nakhoda</div>
+      <p class="sub" id="finalSub" style="color:var(--ink-soft);font-weight:700;line-height:1.5;"></p>
+      <div class="record-badge" id="recordBadge">REKOR BARU</div>
+      <div class="final-stats" id="finalStats"></div>
+      <div class="stack">
+        <button id="btnRestart" class="btn block" type="button">Main Lagi</button>
+        <button id="btnMenuFinal" class="btn secondary block" type="button">Kembali ke Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ GAME OVER ============ -->
+  <section id="screen-gameover" class="screen">
+    <div class="paper final-hero">
+      <p class="kicker" style="color:var(--bad);">Pelayaran Berakhir</p>
+      <div class="gelar" id="overTitle" style="color:var(--bad);">Karam</div>
+      <p class="sub" id="overText" style="color:var(--ink-soft);font-weight:700;line-height:1.55;"></p>
+      <div class="final-stats" id="overStats"></div>
+      <div class="stack">
+        <button id="btnRestartOver" class="btn block" type="button">Main Lagi</button>
+        <button id="btnMenuOver" class="btn secondary block" type="button">Kembali ke Menu</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ============ CARA MAIN ============ -->
+<div class="overlay" id="howOverlay" role="dialog" aria-modal="true" aria-labelledby="howTitle">
+  <div class="paper sheet">
+    <h2 id="howTitle">Cara Main</h2>
+    <ol class="how-list">
+      <li><span class="n">1</span><span><b>Tujuh hari, satu kapal.</b> Mulai dengan saldo Rp4.000.000, reputasi 75, lambung 100, dan 60 kursi. Tiap hari cek cuaca dan Kabar Pelabuhan, lalu pilih rute dari Batam.</span></li>
+      <li><span class="n">2</span><span><b>Rute jauh, tarif besar.</b> Tanjung Uban dan Tanjung Pinang terbuka sejak hari pertama. Karimun, Benan, Dabo Singkep, dan Tarempa menyusul — tarifnya jauh lebih mahal, tapi lintasannya panjang dan berisiko.</span></li>
+      <li><span class="n">3</span><span><b>Kemudikan ferinya.</b> Tahan tombol KIRI/KANAN, seret di layar, atau pakai tombol panah / A-D. GAS dan REM (panah atas-bawah / W-S) mengatur kecepatan 14–48 knot.</span></li>
+      <li><span class="n">4</span><span><b>Hindari rintangan.</b> Pompong, karang, dan kapal kargo merusak lambung dan membuat penumpang kesal. Lewati cincin kuningan untuk bonus Rp100.000.</span></li>
+      <li><span class="n">5</span><span><b>Kecepatan itu mahal.</b> BBM terbakar sebanding kuadrat kecepatan. Ngebut saat ombak besar juga menggerus kepuasan. Tiba tepat waktu dapat bonus, sandar pelan (di bawah 25 knot) membuat penumpang senang.</span></li>
+      <li><span class="n">6</span><span><b>Upgrade di bengkel.</b> Mesin, kursi tambahan, lambung baja, dan stabilizer membuat hari-hari berikutnya lebih untung. Reputasi bagus berarti penumpang besok lebih ramai.</span></li>
+      <li><span class="n">7</span><span><b>Jangan karam, jangan bangkrut.</b> Lambung habis atau saldo negatif di akhir hari berarti tamat. Selesaikan 7 hari untuk meraih gelar setinggi-tingginya.</span></li>
+    </ol>
+    <button id="btnCloseHow" class="btn block" type="button">Siap Berlayar</button>
+  </div>
+</div>
+
+<!-- ============ JEDA ============ -->
+<div class="overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+  <div class="paper sheet" style="text-align:center;">
+    <h2 id="pauseTitle">Berlabuh Sejenak</h2>
+    <p style="color:var(--ink-soft);font-weight:700;line-height:1.5;">Pelayaran dijeda. Penumpang sedang menikmati teh di dek.</p>
+    <div class="stack">
+      <button id="btnResume" class="btn block" type="button">Lanjut Berlayar</button>
+      <button id="btnRestartPause" class="btn secondary block" type="button">Main Ulang dari Hari ke-1</button>
+      <button id="btnMenuPause" class="btn secondary block" type="button">Kembali ke Menu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ================= DATA ================= */
+var ROUTES = [
+  { id:'tanjung-uban',    name:'Tanjung Uban',        from:'Telaga Punggur, Batam',        fare:63500,  distance:900,  demand:70, unlockDay:1, level:'Dekat' },
+  { id:'tanjung-pinang',  name:'Tanjung Pinang',      from:'Telaga Punggur, Batam',        fare:80500,  distance:1200, demand:85, unlockDay:1, level:'Dekat', note:'Pelabuhan Sri Bintan Pura' },
+  { id:'karimun',         name:'Tanjung Balai Karimun', from:'Sekupang, Batam',            fare:132000, distance:1600, demand:55, unlockDay:2, level:'Sedang' },
+  { id:'benan',           name:'Benan',               from:'Telaga Punggur, Batam',        fare:212000, distance:1900, demand:35, unlockDay:3, level:'Jauh' },
+  { id:'dabo-singkep',    name:'Dabo Singkep',        from:'Telaga Punggur, Batam',        fare:306000, distance:2300, demand:30, unlockDay:4, level:'Jauh' },
+  { id:'tarempa',         name:'Tarempa',             from:'Telaga Punggur, Batam',        fare:494000, distance:2800, demand:22, unlockDay:5, level:'Sangat Jauh' }
+];
+
+var WEATHERS = {
+  cerah:  { id:'cerah',  name:'Cerah',       demand:1.05, drift:0,   shake:0.4, spawn:122, severity:0, desc:'Laut tenang, langit bersih. Hari yang enak untuk ngebut sedikit.' },
+  berawan:{ id:'berawan',name:'Berawan',     demand:1.00, drift:14,  shake:0.8, spawn:110, severity:1, desc:'Awan menggantung, angin sepoi-sepoi mendorong kapal menyamping.' },
+  ombak:  { id:'ombak',  name:'Ombak',       demand:0.85, drift:58,  shake:2.0, spawn:90, severity:2, desc:'Gelombang cukup besar. Penumpang berkurang dan kapal terdorong ombak.' },
+  badai:  { id:'badai',  name:'Hujan Badai', demand:0.65, drift:98,  shake:3.4, spawn:72, severity:3, desc:'Hujan deras dan gelombang tinggi. Pelan-pelan saja, Kapten.' }
+};
+
+var EVENTS = [
+  { id:'biasa',   weight:30, name:'Hari Biasa di Pelabuhan', desc:'Tidak ada kabar istimewa. Dermaga berjalan seperti biasa.' },
+  { id:'libur',   weight:18, name:'Libur Panjang',           desc:'Warga Batam berbondong-bondong pulang kampung. Permintaan semua rute naik 30%.' },
+  { id:'bbm',     weight:15, name:'Harga BBM Naik',          desc:'Harga solar di bunker pelabuhan naik 25% hari ini. Atur kecepatanmu.' },
+  { id:'festival',weight:15, name:'Festival di Seberang',    desc:'Ada pesta rakyat di tujuan festival. Permintaan rute itu melonjak 60%.' },
+  { id:'ombak-utara', weight:12, name:'Ombak Utara',         desc:'Angin utara membawa gelombang menyamping yang lebih kuat dari biasanya.' },
+  { id:'wisata',  weight:10, name:'Musim Wisatawan',         desc:'Turis mancanegara ramai menyeberang. Rute jauh lebih diminati hari ini.' }
+];
+
+var UPGRADES = [
+  { id:'engine',     name:'Mesin Baru',       prices:[1500000, 2500000], desc:'Kecepatan maksimum +6 knot dan pemakaian BBM turun 15% per level.' },
+  { id:'seats',      name:'Kursi Tambahan',   prices:[1200000, 2000000], desc:'Kapasitas penumpang +20 kursi per level. Rute ramai jadi lebih untung.' },
+  { id:'armor',      name:'Lambung Baja',     prices:[1000000, 1800000], desc:'Kerusakan tabrakan berkurang 35% per level. Karang bukan lagi momok.' },
+  { id:'stabilizer', name:'Stabilizer',       prices:[900000, 1600000],  desc:'Guncangan dan dorongan gelombang berkurang 40% per level. Penumpang tidur nyenyak.' }
+];
+var UPGRADE_ALIASES = { mesin:'engine', kursi:'seats', lambung:'armor', stabilizer:'stabilizer', engine:'engine', seats:'seats', armor:'armor' };
+
+var FUEL_PRICE_BASE = 12000;
+var RING_BONUS = 100000;
+
+/* ================= STORE (satu-satunya akses localStorage) ================= */
+var store = {
+  KEY: 'feri-nakhoda-kepri-best',
+  loadBest: function(){
+    try {
+      var raw = window.localStorage.getItem(this.KEY);
+      if (!raw) return null;
+      var v = JSON.parse(raw);
+      if (v && typeof v.balance === 'number') return v;
+    } catch(e){}
+    return null;
+  },
+  saveBest: function(balance, title){
+    try { window.localStorage.setItem(this.KEY, JSON.stringify({ balance:balance, title:title })); } catch(e){}
+  }
+};
+
+/* ================= STATE ================= */
+var S = window.S = {
+  screen:'menu', day:1, balance:4000000, reputation:75, hull:100, capacity:60,
+  routeId:null, passengers:0, progress:0, speed:30, satisfaction:80,
+  fuelUsed:0, bonus:0, collisions:0,
+  weather:'cerah', eventId:'biasa', eventTarget:null, fuelPrice:FUEL_PRICE_BASE,
+  estimates:{}, upgrades:{ engine:0, seats:0, armor:0, stabilizer:0 },
+  totalPassengers:0, totalCollisions:0, routesCompleted:0,
+  paused:false, muted:false, best:store.loadBest(), newRecord:false,
+  hullAtDayStart:100, damageToday:0, sailTime:0, distanceDone:0,
+  ferryX:0, bankrupt:false, overReason:null, lastResult:null, recordChecked:false
+};
+
+/* ================= HELPERS ================= */
+function $(id){ return document.getElementById(id); }
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function lerp(a,b,t){ return a+(b-a)*t; }
+function rand(a,b){ return a + Math.random()*(b-a); }
+function rp(n){
+  var neg = n < 0; n = Math.round(Math.abs(n));
+  var s = String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return (neg ? '-Rp' : 'Rp') + s;
+}
+function routeById(id){
+  for (var i=0;i<ROUTES.length;i++) if (ROUTES[i].id===id) return ROUTES[i];
+  return null;
+}
+function weather(){ return WEATHERS[S.weather]; }
+function eventDef(){
+  for (var i=0;i<EVENTS.length;i++) if (EVENTS[i].id===S.eventId) return EVENTS[i];
+  return EVENTS[0];
+}
+function maxSpeed(){ return 48 + S.upgrades.engine*6; }
+function routeRisk(route){ return 0.8 + (route.distance/2800)*0.5; }
+
+/* ================= AUDIO (WebAudio sederhana) ================= */
+var audioCtx = null;
+function ensureAudio(){
+  if (audioCtx || S.muted) return;
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  } catch(e){}
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function tone(freq, dur, type, vol, delay, slideTo){
+  if (S.muted) return;
+  ensureAudio();
+  if (!audioCtx) return;
+  try {
+    var t0 = audioCtx.currentTime + (delay||0);
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0+dur);
+    g.gain.setValueAtTime(vol||0.15, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0+dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t0); o.stop(t0+dur+0.05);
+  } catch(e){}
+}
+function sndHorn(){ tone(174,0.55,'triangle',0.22,0); tone(220,0.55,'triangle',0.16,0); tone(174,0.4,'triangle',0.18,0.65); }
+function sndCrash(){ tone(90,0.35,'sawtooth',0.28,0,45); tone(55,0.45,'square',0.2,0.02,38); }
+function sndBonus(){ tone(880,0.14,'sine',0.16,0); tone(1174,0.16,'sine',0.16,0.1); tone(1568,0.24,'sine',0.14,0.2); }
+function sndDock(){ tone(523,0.2,'triangle',0.16,0); tone(659,0.2,'triangle',0.16,0.16); tone(784,0.4,'triangle',0.18,0.32); }
+function sndClick(){ tone(660,0.07,'triangle',0.08,0); }
+
+/* ================= HARI & EKONOMI ================= */
+function rollWeather(){
+  var w = { cerah:34, berawan:34, ombak:21, badai:11 };
+  w.badai += (S.day-1)*1.6; w.ombak += (S.day-1)*1.2; w.cerah -= (S.day-1)*1.4;
+  var total = w.cerah+w.berawan+w.ombak+w.badai, r = Math.random()*total;
+  if ((r-=w.cerah) < 0) return 'cerah';
+  if ((r-=w.berawan) < 0) return 'berawan';
+  if ((r-=w.ombak) < 0) return 'ombak';
+  return 'badai';
+}
+function rollEvent(){
+  var total = 0, i;
+  for (i=0;i<EVENTS.length;i++) total += EVENTS[i].weight;
+  var r = Math.random()*total;
+  for (i=0;i<EVENTS.length;i++){ r -= EVENTS[i].weight; if (r < 0) return EVENTS[i].id; }
+  return 'biasa';
+}
+function demandFactor(route){
+  var repF = 0.55 + (S.reputation/100)*0.65;           /* reputasi 75 -> ~1,04 */
+  var f = repF * weather().demand;
+  if (S.eventId === 'libur') f *= 1.30;
+  else if (S.eventId === 'festival' && S.eventTarget === route.id) f *= 1.60;
+  else if (S.eventId === 'ombak-utara') f *= 0.90;
+  else if (S.eventId === 'wisata') f *= (route.distance >= 1600 ? 1.25 : 1.08);
+  return f;
+}
+function computeEstimates(){
+  S.estimates = {};
+  ROUTES.forEach(function(route){
+    var est = route.demand * demandFactor(route) * rand(0.85, 1.15);
+    S.estimates[route.id] = clamp(Math.round(est), 4, S.capacity);
+  });
+}
+function newDay(){
+  S.weather = rollWeather();
+  S.eventId = rollEvent();
+  S.eventTarget = null;
+  if (S.eventId === 'festival'){
+    var open = ROUTES.filter(function(r){ return r.unlockDay <= S.day; });
+    S.eventTarget = open[Math.floor(Math.random()*open.length)].id;
+  }
+  S.fuelPrice = Math.round(FUEL_PRICE_BASE * (S.eventId === 'bbm' ? 1.25 : 1));
+  S.hullAtDayStart = S.hull;
+  S.damageToday = 0;
+  S.bankrupt = false;
+  computeEstimates();
+  var first = ROUTES.filter(function(r){ return r.unlockDay <= S.day; })[0];
+  S.routeId = first.id;
+  S.passengers = S.estimates[first.id];
+  resetSailVars();
+}
+function resetSailVars(){
+  S.progress = 0; S.speed = 30; S.satisfaction = 80;
+  S.fuelUsed = 0; S.bonus = 0; S.collisions = 0;
+  S.sailTime = 0; S.distanceDone = 0; S.paused = false;
+}
+function startGame(){
+  S.day = 1; S.balance = 4000000; S.reputation = 75; S.hull = 100; S.capacity = 60;
+  S.upgrades = { engine:0, seats:0, armor:0, stabilizer:0 };
+  S.totalPassengers = 0; S.totalCollisions = 0; S.routesCompleted = 0;
+  S.newRecord = false; S.recordChecked = false; S.overReason = null; S.lastResult = null;
+  newDay();
+  showScreen('route');
+  return true;
+}
+function chooseRoute(routeId){
+  var route = null;
+  if (typeof routeId === 'number') route = ROUTES[routeId] || null;
+  else route = routeById(routeId);
+  if (!route) return false;
+  if (route.unlockDay > S.day) return false;
+  S.routeId = route.id;
+  S.passengers = S.estimates[route.id] != null ? S.estimates[route.id] : clamp(route.demand, 0, S.capacity);
+  if (S.screen === 'route') renderRouteScreen();
+  return true;
+}
+function titleFor(balance, reputation){
+  var score = balance + (reputation - 50) * 40000;
+  if (score >= 52000000) return 'Raja Selat Riau';
+  if (score >= 38000000) return 'Laksamana Kepri';
+  if (score >= 26000000) return 'Kapten Selat';
+  if (score >= 16000000) return 'Nakhoda Andal';
+  if (score >= 8000000)  return 'Nakhoda Muda';
+  return 'Nakhoda Magang';
+}
+
+
+/* ================= RENDER LAYAR ================= */
+var SCREEN_IDS = { menu:'screen-menu', route:'screen-route', sail:'screen-sail', result:'screen-result', shop:'screen-shop', final:'screen-final', gameover:'screen-gameover' };
+function showScreen(name){
+  S.screen = name;
+  Object.keys(SCREEN_IDS).forEach(function(k){
+    $(SCREEN_IDS[k]).classList.toggle('active', k === name);
+  });
+  document.body.classList.toggle('sailing', name === 'sail');
+  if (name !== 'sail') window.scrollTo(0,0);
+  if (name === 'menu') renderMenu();
+  if (name === 'route') renderRouteScreen();
+  if (name === 'shop') renderShop();
+  if (name === 'sail'){ resizeCanvas(); updateHUD(); }
+}
+function statChipsHTML(){
+  return '<span class="chip">Saldo <b class="money">' + rp(S.balance) + '</b></span>' +
+         '<span class="chip">Reputasi <b>' + Math.round(S.reputation) + '</b></span>' +
+         '<span class="chip">Lambung <b>' + Math.round(S.hull) + '</b></span>' +
+         '<span class="chip">Kursi <b>' + S.capacity + '</b></span>';
+}
+function renderMenu(){
+  var el = $('bestRecord');
+  if (S.best) el.innerHTML = 'Rekor saldo terbaik: <b class="money">' + rp(S.best.balance) + '</b>' +
+    (S.best.title ? ' &middot; gelar <b>' + S.best.title + '</b>' : '');
+  else el.textContent = 'Belum ada rekor. Tujuh hari pertamamu menunggu, Kapten.';
+}
+function weatherRiskTag(route){
+  var sev = weather().severity, risk = routeRisk(route);
+  if (sev >= 3) return { txt:'Cuaca buruk: sangat berisiko', warn:true };
+  if (sev === 2 && risk > 1.05) return { txt:'Ombak terasa di rute ini', warn:true };
+  if (sev === 2) return { txt:'Ombak sedang', warn:false };
+  if (sev === 1) return { txt:'Angin menyamping ringan', warn:false };
+  return { txt:'Laut bersahabat', warn:false };
+}
+function renderRouteScreen(){
+  $('dayTitle').textContent = 'Hari ke-' + S.day + ' dari 7';
+  $('daySub').textContent = S.day === 7 ? 'Hari terakhir kampanye. Buat yang terbaik, Kapten.' : 'Pilih rute pelayaran hari ini';
+  $('statChips').innerHTML = statChipsHTML();
+
+  var w = weather(), dots = '';
+  for (var i=0;i<4;i++) dots += '<i class="' + (i <= w.severity ? 'on' : '') + '"></i>';
+  $('weatherCard').innerHTML =
+    '<p class="kicker">Cuaca Hari Ini</p><div class="big">' + w.name + '</div>' +
+    '<p class="desc">' + w.desc + '</p><div class="weather-dots">' + dots + '</div>';
+
+  var ev = eventDef(), evDesc = ev.desc;
+  if (S.eventId === 'festival' && S.eventTarget){
+    var t = routeById(S.eventTarget);
+    evDesc = 'Ada pesta rakyat di ' + t.name + '. Permintaan rute ke sana melonjak 60% hari ini.';
+  }
+  if (S.eventId === 'bbm') evDesc += ' Harga BBM hari ini ' + rp(S.fuelPrice) + ' per liter.';
+  $('eventCard').innerHTML =
+    '<p class="kicker">Kabar Pelabuhan</p><div class="big">' + ev.name + '</div>' +
+    '<p class="desc">' + evDesc + '</p>';
+
+  var html = '';
+  ROUTES.forEach(function(route){
+    var locked = route.unlockDay > S.day;
+    var est = S.estimates[route.id] || 0;
+    var gross = est * route.fare;
+    var target = Math.round(route.distance / 30);
+    var risk = weatherRiskTag(route);
+    var fest = (S.eventId === 'festival' && S.eventTarget === route.id);
+    html += '<button type="button" class="paper route-card' + (locked ? ' locked' : '') +
+      (S.routeId === route.id && !locked ? ' selected' : '') + '" data-route-id="' + route.id + '"' +
+      (locked ? ' disabled aria-disabled="true"' : '') + '>';
+    html += '<div class="route-top"><div>' +
+      '<div class="route-name">' + route.name + '</div>' +
+      '<div class="route-from">Berangkat dari ' + route.from + (route.note ? '<br>Tujuan: ' + route.note : '') + '</div></div>' +
+      '<div class="fare"><div class="amt money">' + rp(route.fare) + '</div><div class="per">per penumpang</div></div></div>';
+    html += '<div class="route-meta">' +
+      '<span class="tag">' + route.level + ' &middot; lintasan ' + route.distance + '</span>' +
+      '<span class="tag">Target tiba ' + target + ' detik</span>' +
+      '<span class="tag' + (risk.warn ? ' warn' : '') + '">' + risk.txt + '</span>' +
+      (fest ? '<span class="tag gold">Festival hari ini</span>' : '') +
+      '</div>';
+    if (locked){
+      html += '<div class="lock-note">Terbuka hari ke-' + route.unlockDay + ' &mdash; selesaikan pelayaran sebelumnya dulu.</div>';
+    } else {
+      html += '<div class="route-est"><div class="pax">&plusmn;' + est + ' penumpang' +
+        '<small>perkiraan hari ini, maks ' + S.capacity + ' kursi</small></div>' +
+        '<div class="gross"><div class="amt money">&plusmn;' + rp(gross) + '</div><small>perkiraan pendapatan kotor</small></div></div>';
+    }
+    html += '</button>';
+  });
+  $('routeList').innerHTML = html;
+  var cards = $('routeList').querySelectorAll('[data-route-id]');
+  Array.prototype.forEach.call(cards, function(card){
+    card.addEventListener('click', function(){
+      if (chooseRoute(card.getAttribute('data-route-id'))) sndClick();
+    });
+  });
+
+  var sel = routeById(S.routeId);
+  if (sel){
+    $('sailSummary').innerHTML = 'Ke <b>' + sel.name + '</b> &middot; ' + S.passengers + ' penumpang' +
+      '<small>Cuaca ' + w.name.toLowerCase() + ' &middot; tarif ' + rp(sel.fare) + ' per orang</small>';
+    $('btnSail').disabled = false;
+  } else {
+    $('sailSummary').textContent = 'Pilih rute dulu, Kapten.';
+    $('btnSail').disabled = true;
+  }
+}
+
+/* ================= HASIL HARI ================= */
+function finishSailing(dockNote, dockSat, dockHullDmg){
+  var route = routeById(S.routeId);
+  var target = route.distance / 30;
+  var timeBonus = 0, lateNote = '';
+  if (S.sailTime < target){
+    timeBonus = Math.min(750000, Math.round((target - S.sailTime) * 30000));
+  } else if (S.sailTime > target + 2){
+    var late = Math.min(15, (S.sailTime - target) * 0.5);
+    S.satisfaction = clamp(S.satisfaction - late, 0, 100);
+    lateNote = 'Tiba ' + Math.round(S.sailTime - target) + ' detik lebih lambat dari target, penumpang agak kesal.';
+  }
+  S.satisfaction = clamp(S.satisfaction + dockSat, 0, 100);
+  if (dockHullDmg > 0){
+    var dmg = Math.min(S.hull, dockHullDmg);
+    S.hull -= dmg; S.damageToday += dmg;
+  }
+  if (S.hull <= 0){ gameOver('karam'); return; }
+
+  var ticket = S.passengers * route.fare;
+  var fuelCost = Math.round(S.fuelUsed * S.fuelPrice);
+  var portFee = 300000 + route.distance * 150;
+  var crew = 500000;
+  var repair = Math.round(S.damageToday) * 25000;
+  var net = ticket + S.bonus + timeBonus - fuelCost - portFee - crew - repair;
+  S.balance += net;
+  /* kerusakan hari ini ditagih & dipulihkan: lambung kembali ke nilai awal hari */
+  S.hull = S.hullAtDayStart;
+  S.reputation = clamp(S.reputation + (S.satisfaction - S.reputation) * 0.4, 5, 100);
+  S.totalPassengers += S.passengers;
+  S.routesCompleted += 1;
+  S.bankrupt = S.balance < 0;
+  S.lastResult = {
+    routeName: route.name, ticket:ticket, navBonus:S.bonus, timeBonus:timeBonus,
+    fuelLiters:S.fuelUsed, fuelCost:fuelCost, fuelPrice:S.fuelPrice,
+    portFee:portFee, crew:crew, repair:repair, damage:Math.round(S.damageToday),
+    net:net, dockNote:dockNote, lateNote:lateNote, time:S.sailTime, target:target,
+    satisfaction:Math.round(S.satisfaction), collisions:S.collisions
+  };
+  renderResult();
+  showScreen('result');
+  sndDock();
+}
+function ledgerRow(what, small, amt, cls){
+  return '<div class="row"><div class="what">' + what + (small ? '<small>' + small + '</small>' : '') +
+    '</div><div class="amt money ' + cls + '">' + amt + '</div></div>';
+}
+function renderResult(){
+  var r = S.lastResult; if (!r) return;
+  $('resultKicker').textContent = 'Laporan Pelayaran Hari ke-' + S.day;
+  $('resultTitle').textContent = 'Sandar di ' + r.routeName;
+  $('resultSub').textContent = r.dockNote + ' Waktu tempuh ' + Math.round(r.time) + ' detik (target ' +
+    Math.round(r.target) + ' detik), kepuasan penumpang ' + r.satisfaction + ' dari 100' +
+    (r.collisions ? ', sempat bersenggolan ' + r.collisions + ' kali.' : ', tanpa senggolan sama sekali.');
+  var html = '';
+  html += ledgerRow('Pendapatan tiket', S.passengers + ' penumpang', '+' + rp(r.ticket), 'plus');
+  if (r.navBonus > 0) html += ledgerRow('Bonus titik navigasi', Math.round(r.navBonus / RING_BONUS) + ' cincin kuningan dilewati', '+' + rp(r.navBonus), 'plus');
+  if (r.timeBonus > 0) html += ledgerRow('Bonus tepat waktu', 'Tiba lebih cepat dari target', '+' + rp(r.timeBonus), 'plus');
+  html += ledgerRow('BBM', r.fuelLiters.toFixed(1).replace('.', ',') + ' liter &times; ' + rp(r.fuelPrice), '-' + rp(r.fuelCost), 'minus');
+  html += ledgerRow('Retribusi pelabuhan', 'Biaya sandar dan layanan dermaga', '-' + rp(r.portFee), 'minus');
+  html += ledgerRow('Gaji kru', 'Nakhoda, mualim, dan anak buah kapal', '-' + rp(r.crew), 'minus');
+  if (r.repair > 0) html += ledgerRow('Perbaikan lambung', r.damage + ' poin kerusakan hari ini, sudah dipulihkan', '-' + rp(r.repair), 'minus');
+  html += '<div class="row total"><div class="what">' + (r.net >= 0 ? 'Laba hari ini' : 'Rugi hari ini') +
+    '<small>Saldo baru: ' + rp(S.balance) + ' &middot; reputasi ' + Math.round(S.reputation) + '</small></div>' +
+    '<div class="amt money ' + (r.net >= 0 ? 'plus' : 'minus') + '">' + (r.net >= 0 ? '+' : '') + rp(r.net) + '</div></div>';
+  $('resultRows').innerHTML = html;
+
+  var v = $('resultVerdict');
+  if (S.bankrupt){
+    v.className = 'verdict bad';
+    v.textContent = 'Saldo perusahaan negatif. Bank dan pemilik dermaga tidak bisa menunggu lagi — perusahaan feri ini bangkrut.';
+    $('btnToShop').textContent = 'Lihat Akhir Cerita';
+  } else if (r.net >= 1000000){
+    v.className = 'verdict good';
+    v.textContent = 'Hari yang gemilang, Kapten. Kru tersenyum lebar melihat buku kas hari ini.' + (r.lateNote ? ' ' + r.lateNote : '');
+    $('btnToShop').textContent = 'Ke Bengkel Kapal';
+  } else if (r.net >= 0){
+    v.className = 'verdict info';
+    v.textContent = 'Masih untung, walau tipis. Coba rute lebih jauh atau jaga kecepatan agar BBM hemat.' + (r.lateNote ? ' ' + r.lateNote : '');
+    $('btnToShop').textContent = 'Ke Bengkel Kapal';
+  } else {
+    v.className = 'verdict bad';
+    v.textContent = 'Hari ini rugi. Periksa lagi tarif rute, harga BBM, dan kerusakan lambungmu.' + (r.lateNote ? ' ' + r.lateNote : '');
+    $('btnToShop').textContent = 'Ke Bengkel Kapal';
+  }
+}
+
+/* ================= TOKO ================= */
+function buyUpgrade(upgradeId){
+  var id = UPGRADE_ALIASES[upgradeId] || upgradeId;
+  var def = null;
+  UPGRADES.forEach(function(u){ if (u.id === id) def = u; });
+  if (!def) return false;
+  var lvl = S.upgrades[id];
+  if (lvl >= 2) return false;
+  var price = def.prices[lvl];
+  if (S.balance < price) return false;
+  S.balance -= price;
+  S.upgrades[id] = lvl + 1;
+  if (id === 'seats') S.capacity += 20;
+  sndBonus();
+  if (S.screen === 'shop') renderShop();
+  return true;
+}
+function repairCost(){ return Math.max(0, Math.round(100 - S.hull)) * 20000; }
+function repairHull(){
+  var cost = repairCost();
+  if (cost <= 0) return false;
+  if (S.balance < cost) return false;
+  S.balance -= cost;
+  S.hull = 100;
+  sndBonus();
+  if (S.screen === 'shop') renderShop();
+  return true;
+}
+function renderShop(){
+  $('shopSub').textContent = S.day >= 7
+    ? 'Hari terakhir selesai. Upgrade sekarang tidak sempat terpakai — simpan saldomu untuk gelar akhir.'
+    : 'Upgrade sebelum pelayaran hari ke-' + (S.day + 1);
+  $('shopStats').innerHTML = statChipsHTML();
+  var html = '';
+  UPGRADES.forEach(function(u){
+    var lvl = S.upgrades[u.id], maxed = lvl >= 2;
+    var price = maxed ? null : u.prices[lvl];
+    var afford = !maxed && S.balance >= price;
+    html += '<div class="paper shop-item"><div class="info"><h3>' + u.name + '</h3>' +
+      '<p class="desc">' + u.desc + '</p><div class="pips">' +
+      '<i class="' + (lvl >= 1 ? 'on' : '') + '"></i><i class="' + (lvl >= 2 ? 'on' : '') + '"></i></div></div>';
+    if (maxed) html += '<button type="button" class="btn secondary buy-btn" disabled><span class="price">MAKS</span><small>sudah penuh</small></button>';
+    else html += '<button type="button" class="btn teal buy-btn" data-upgrade-id="' + u.id + '"' + (afford ? '' : ' disabled') +
+      '><span class="price money">' + rp(price) + '</span><small>level ' + (lvl + 1) + '</small></button>';
+    html += '</div>';
+  });
+  var rc = repairCost();
+  html += '<div class="paper shop-item"><div class="info"><h3>Perbaiki Lambung</h3>' +
+    '<p class="desc">' + (rc <= 0
+      ? 'Lambung utuh 100 poin. Tidak ada yang perlu ditambal.'
+      : 'Tambal penuh ' + Math.round(100 - S.hull) + ' poin kerusakan seharga ' + rp(20000) + ' per poin.') +
+    '</p><div class="pips"><i class="' + (S.hull > 50 ? 'on' : '') + '"></i><i class="' + (S.hull >= 100 ? 'on' : '') + '"></i></div></div>';
+  if (rc <= 0) html += '<button type="button" class="btn secondary buy-btn" disabled><span class="price">UTUH</span><small>lambung 100</small></button>';
+  else html += '<button type="button" class="btn teal buy-btn" id="btnRepair"' + (S.balance >= rc ? '' : ' disabled') +
+    '><span class="price money">' + rp(rc) + '</span><small>perbaiki penuh</small></button>';
+  html += '</div>';
+  $('shopList').innerHTML = html;
+  var btns = $('shopList').querySelectorAll('[data-upgrade-id]');
+  Array.prototype.forEach.call(btns, function(b){
+    b.addEventListener('click', function(){ buyUpgrade(b.getAttribute('data-upgrade-id')); });
+  });
+  var rb = $('btnRepair');
+  if (rb) rb.addEventListener('click', function(){ repairHull(); });
+  $('btnNextDay').textContent = S.day >= 7 ? 'Lihat Hasil Akhir' : 'Hari Berikutnya';
+}
+function nextDay(){
+  if (S.day >= 7){ showFinal(); return true; }
+  S.day += 1;
+  newDay();
+  showScreen('route');
+  return true;
+}
+
+/* ================= FINAL & GAME OVER ================= */
+function finalStatsHTML(){
+  return '<div class="stat"><div class="big money">' + rp(S.balance) + '</div><div class="lbl">Saldo Akhir</div></div>' +
+    '<div class="stat"><div class="big">' + Math.round(S.reputation) + '</div><div class="lbl">Reputasi</div></div>' +
+    '<div class="stat"><div class="big">' + S.totalPassengers + '</div><div class="lbl">Total Penumpang</div></div>' +
+    '<div class="stat"><div class="big">' + S.routesCompleted + ' rute</div><div class="lbl">Pelayaran Selesai</div></div>';
+}
+function showFinal(){
+  var title = titleFor(S.balance, S.reputation);
+  if (!S.recordChecked){
+    S.recordChecked = true;
+    if (!S.best || S.balance > S.best.balance){
+      S.newRecord = !!S.best; /* rekor pertama tidak dihitung memecahkan rekor */
+      if (!S.best) S.newRecord = true;
+      S.best = { balance:S.balance, title:title };
+      store.saveBest(S.balance, title);
+    }
+  }
+  $('finalTitle').textContent = title;
+  $('finalSub').textContent = 'Tujuh hari mengarungi Selat Riau selesai. ' +
+    (S.balance >= 26000000 ? 'Pemilik dermaga di Batam berebut menawarkan kontrak untukmu.'
+       : S.balance >= 12000000 ? 'Perusahaan ferimu berdiri kokoh dan siap musim berikutnya.'
+      : 'Kapal masih mengapung, dan itu sudah sebuah kemenangan.');
+  $('recordBadge').classList.toggle('show', S.newRecord);
+  $('finalStats').innerHTML = finalStatsHTML() +
+    '<div class="stat"><div class="big">' + S.totalCollisions + ' kali</div><div class="lbl">Senggolan di Laut</div></div>' +
+    '<div class="stat"><div class="big money">' + rp(S.best ? S.best.balance : S.balance) + '</div><div class="lbl">Rekor Terbaik</div></div>';
+  showScreen('final');
+  sndDock();
+}
+function gameOver(reason){
+  S.overReason = reason;
+  S.paused = false;
+  $('pauseOverlay').classList.remove('open');
+  if (reason === 'karam'){
+    $('overTitle').textContent = 'Karam di Tengah Selat';
+    $('overText').textContent = 'Lambung feri jebol setelah terlalu banyak bersenggolan. Seluruh penumpang selamat dievakuasi pompong nelayan, tapi kapalmu kini jadi rumah baru bagi terumbu karang Kepri.';
+  } else {
+    $('overTitle').textContent = 'Bangkrut';
+    $('overText').textContent = 'Saldo perusahaan menembus angka negatif di akhir hari ke-' + S.day + '. Feri disita bank, dan kamu pulang ke Batam naik pompong orang lain.';
+  }
+  $('overStats').innerHTML =
+    '<div class="stat"><div class="big">Hari ke-' + S.day + '</div><div class="lbl">Bertahan Sampai</div></div>' +
+    '<div class="stat"><div class="big money">' + rp(S.balance) + '</div><div class="lbl">Saldo Terakhir</div></div>' +
+    '<div class="stat"><div class="big">' + S.totalPassengers + '</div><div class="lbl">Total Penumpang</div></div>' +
+    '<div class="stat"><div class="big">' + S.routesCompleted + ' rute</div><div class="lbl">Pelayaran Selesai</div></div>';
+  showScreen('gameover');
+  sndCrash();
+}
+
+/* ================= MESIN PELAYARAN ================= */
+var canvas = $('gameCanvas'), ctx = canvas.getContext('2d');
+var menuCanvas = $('menuCanvas'), mctx = menuCanvas.getContext('2d');
+var W = 400, H = 520, DPR = 1;
+var obstacles = [], rings = [], particles = [], islands = [], floaters = [], waveMarks = [];
+var ferryVX = 0, invuln = 0, shake = 0, flash = 0, scrollOff = 0;
+var spawnTimer = 1.2, ringTimer = 3.5, islandTimer = 0, wakeTimer = 0;
+var input = { left:false, right:false, gas:false, brake:false, dragX:null };
+var DAMAGE = { pompong:6, karang:10, kargo:14 };
+
+function resizeCanvas(){
+  var wrap = $('seaWrap');
+  var w = wrap.clientWidth || 400, h = wrap.clientHeight || 520;
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = w; H = h;
+  canvas.width = Math.round(w * DPR); canvas.height = Math.round(h * DPR);
+  if (!S.ferryX) S.ferryX = W / 2;
+  S.ferryX = clamp(S.ferryX, 44, Math.max(44, W - 44));
+  var mw = menuCanvas.clientWidth || 560;
+  menuCanvas.width = Math.round(mw * DPR); menuCanvas.height = Math.round(300 * DPR);
+}
+window.addEventListener('resize', resizeCanvas);
+
+function blobPoints(seed, n){
+  var pts = [], s = seed % 2147483647; if (s <= 0) s += 2147483646;
+  function rnd(){ s = (s * 16807) % 2147483647; return s / 2147483647; }
+  for (var i=0;i<n;i++){
+    var a = (i / n) * Math.PI * 2;
+    var r = 0.72 + rnd() * 0.45;
+    pts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r * 0.78 });
+  }
+  return pts;
+}
+function makeIsland(x, y, r){
+  return { x:x, y:y, r:r, pts:blobPoints(Math.floor(rand(1, 999999)), 11), trees:Math.floor(rand(3, 8)) };
+}
+function seedWorld(){
+  obstacles = []; rings = []; particles = []; floaters = []; islands = []; waveMarks = [];
+  for (var i=0;i<7;i++){
+    var side = i % 2 === 0 ? -1 : 1;
+    islands.push(makeIsland(side < 0 ? rand(-46, 26) : W - rand(-46, 26), (i / 7) * (H + 160) - 80, rand(42, 88)));
+  }
+  for (var j=0;j<42;j++) waveMarks.push({ x:rand(14, Math.max(30, W-14)), y:rand(0, H), s:rand(0.7, 1.5) });
+}
+function startSail(){
+  var route = routeById(S.routeId);
+  if (!route) return false;
+  if (route.unlockDay > S.day) return false;
+  if (S.estimates[route.id] != null) S.passengers = S.estimates[route.id];
+  resetSailVars();
+  S.hullAtDayStart = S.hull;
+  S.damageToday = 0;
+  ferryVX = 0; invuln = 0; shake = 0; flash = 0; scrollOff = 0;
+  spawnTimer = 55; ringTimer = 3.5; islandTimer = 1.6; wakeTimer = 0;
+  input.left = input.right = input.gas = input.brake = false; input.dragX = null;
+  resizeCanvas();
+  S.ferryX = W / 2;
+  seedWorld();
+  $('hudDay').textContent = 'Hari ke-' + S.day + ' · ' + weather().name;
+  $('hudDest').textContent = 'Ke ' + route.name;
+  $('progressFrom').textContent = route.from.split(',')[0];
+  $('progressTo').textContent = route.name;
+  $('btnSound').textContent = S.muted ? 'Suara: Mati' : 'Suara: Nyala';
+  showScreen('sail');
+  resizeCanvas(); S.ferryX = W / 2;
+  draw();
+  sndHorn();
+  return true;
+}
+function spawnObstacle(route){
+  var roll = Math.random();
+  var type = roll < 0.45 ? 'pompong' : (roll < 0.85 ? 'karang' : 'kargo');
+  if (type === 'kargo' && S.sailTime < 6) type = 'pompong';
+  if (type === 'kargo'){
+    var fromLeft = Math.random() < 0.5;
+    obstacles.push({ type:type, x: fromLeft ? -110 : W + 110, y: rand(30, H * 0.4),
+      vx: (fromLeft ? 1 : -1) * rand(46, 68), w:176, h:42, seed:rand(0, 9) });
+  } else if (type === 'karang'){
+    obstacles.push({ type:type, x: rand(52, Math.max(60, W - 52)), y:-56, vx:0, w:52, h:46,
+      pts:blobPoints(Math.floor(rand(1, 999999)), 9), seed:rand(0, 9) });
+  } else {
+    obstacles.push({ type:type, x: rand(52, Math.max(60, W - 52)), y:-56, vx:rand(-16, 16), w:32, h:56, seed:rand(0, 9) });
+  }
+}
+function addFloater(x, y, text, color){
+  floaters.push({ x:x, y:y, text:text, color:color || '#ffd98a', life:1.6 });
+}
+function burst(x, y, n, color){
+  for (var i=0;i<n && particles.length<260;i++){
+    var a = rand(0, Math.PI*2), sp = rand(30, 130);
+    particles.push({ x:x, y:y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp + 60, r:rand(2,5), life:rand(0.4,0.9), max:0.9, color:color });
+  }
+}
+function onCollision(ob){
+  var armorF = 1 - 0.35 * S.upgrades.armor;
+  var dmg = Math.max(1, Math.round(DAMAGE[ob.type] * armorF));
+  var actual = Math.min(S.hull, dmg);
+  S.hull -= actual; S.damageToday += actual;
+  S.satisfaction = clamp(S.satisfaction - 7, 0, 100);
+  S.collisions += 1; S.totalCollisions += 1;
+  invuln = 1.2; shake = 15; flash = 0.55;
+  ferryVX += (S.ferryX < ob.x ? -1 : 1) * 130;
+  burst(S.ferryX, H * 0.72 - 20, 22, 'rgba(255,248,232,');
+  addFloater(S.ferryX, H * 0.72 - 64, 'Lambung -' + Math.round(actual), '#ff9a7a');
+  sndCrash();
+  if (S.hull <= 0) gameOver('karam');
+}
+function updateSail(dt){
+  if (S.screen !== 'sail' || S.paused) return;
+  var route = routeById(S.routeId); if (!route) return;
+  var w = weather();
+  S.sailTime += dt;
+
+  /* kecepatan */
+  if (input.gas) S.speed += 17 * dt;
+  if (input.brake) S.speed -= 20 * dt;
+  S.speed = clamp(S.speed, 14, maxSpeed());
+
+  /* kemudi + dorongan gelombang */
+  var stabF = 1 - 0.4 * S.upgrades.stabilizer;
+  var driftAmp = w.drift * stabF * routeRisk(route) * (S.eventId === 'ombak-utara' ? 1.5 : 1);
+  var drift = Math.sin(S.sailTime * 0.85) * driftAmp;
+  var steer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  if (input.dragX != null){
+    var dx = input.dragX - S.ferryX;
+    ferryVX += clamp(dx * 14, -1050, 1050) * dt;
+  } else {
+    ferryVX += steer * 980 * dt;
+  }
+  ferryVX *= Math.pow(0.12, dt); /* redaman */
+  ferryVX = clamp(ferryVX, -285, 285);
+  S.ferryX += (ferryVX + drift) * dt;
+  if (S.ferryX < 44){ S.ferryX = 44; ferryVX = Math.max(0, ferryVX); }
+  if (S.ferryX > W - 44){ S.ferryX = W - 44; ferryVX = Math.min(0, ferryVX); }
+
+  /* jarak, BBM, kepuasan */
+  S.distanceDone += S.speed * dt;
+  S.progress = clamp(S.distanceDone / route.distance, 0, 1);
+  S.fuelUsed += 0.0022 * S.speed * S.speed * Math.pow(0.85, S.upgrades.engine) * dt;
+  if ((S.weather === 'ombak' || S.weather === 'badai') && S.speed > 36){
+    S.satisfaction -= (S.speed - 36) * 0.055 * w.severity * stabF * dt;
+  } else if (S.speed <= 36 && w.severity <= 1){
+    S.satisfaction += 0.18 * dt;
+  }
+  S.satisfaction = clamp(S.satisfaction, 0, 100);
+
+  var scroll = S.speed * 5.5;
+  scrollOff = (scrollOff + scroll * dt) % 48;
+
+  /* spawn rintangan */
+  spawnTimer -= S.speed * dt;
+  if (spawnTimer <= 0){
+    spawnObstacle(route);
+    var interval = w.spawn * (1.1 - (route.distance / 2800) * 0.24) * rand(0.75, 1.3);
+    spawnTimer = Math.max(30, interval);
+  }
+  ringTimer -= dt;
+  if (ringTimer <= 0){
+    rings.push({ x: rand(64, Math.max(72, W - 64)), y:-50, r:36, taken:false });
+    ringTimer = rand(5.5, 8.5);
+  }
+  islandTimer -= dt;
+  if (islandTimer <= 0){
+    var side = Math.random() < 0.5 ? -1 : 1;
+    islands.push(makeIsland(side < 0 ? rand(-48, 24) : W - rand(-48, 24), -110, rand(42, 92)));
+    islandTimer = rand(1.7, 2.8);
+  }
+
+  /* wake */
+  wakeTimer -= dt;
+  if (wakeTimer <= 0){
+    wakeTimer = 0.045;
+    var fy = H * 0.72;
+    particles.push({ x:S.ferryX + rand(-9,9), y:fy + 40, vx:rand(-14,14), vy:scroll*0.82, r:rand(3,7), life:rand(0.7,1.2), max:1.2, color:'rgba(255,248,232,' });
+    if (S.speed > 36) particles.push({ x:S.ferryX + (Math.random()<0.5?-17:17), y:fy - 26, vx:rand(-30,30), vy:scroll*0.6, r:rand(2,4), life:0.5, max:0.5, color:'rgba(255,248,232,' });
+  }
+
+  /* gerak entitas */
+  var ferryY = H * 0.72, i, ob;
+  for (i = obstacles.length - 1; i >= 0; i--){
+    ob = obstacles[i];
+    ob.y += scroll * dt * (ob.type === 'kargo' ? 0.55 : 1);
+    ob.x += (ob.vx || 0) * dt;
+    if (ob.y > H + 90 || ob.x < -240 || ob.x > W + 240){ obstacles.splice(i,1); continue; }
+    if (invuln <= 0){
+      var hw = (ob.w/2) * 0.74 + 13, hh = (ob.h/2) * 0.74 + 24;
+      if (Math.abs(ob.x - S.ferryX) < hw && Math.abs(ob.y - ferryY) < hh){
+        obstacles.splice(i,1);
+        onCollision(ob);
+        if (S.screen !== 'sail') return;
+      }
+    }
+  }
+  for (i = rings.length - 1; i >= 0; i--){
+    var ring = rings[i];
+    ring.y += scroll * dt;
+    var ddx = ring.x - S.ferryX, ddy = ring.y - ferryY;
+    if (!ring.taken && ddx*ddx + ddy*ddy < 48*48){
+      ring.taken = true;
+      S.bonus += RING_BONUS;
+      S.satisfaction = clamp(S.satisfaction + 3, 0, 100);
+      addFloater(ring.x, ring.y - 44, '+Rp100.000', '#ffd98a');
+      burst(ring.x, ring.y, 14, 'rgba(255,217,138,');
+      sndBonus();
+      rings.splice(i,1); continue;
+    }
+    if (ring.y > H + 70) rings.splice(i,1);
+  }
+  for (i = islands.length - 1; i >= 0; i--){
+    islands[i].y += scroll * 0.94 * dt;
+    if (islands[i].y - islands[i].r > H + 60) islands.splice(i,1);
+  }
+  waveMarks.forEach(function(m){
+    m.y += scroll * dt;
+    if (m.y > H + 16){ m.y = -16; m.x = rand(14, Math.max(30, W - 14)); }
+  });
+  for (i = particles.length - 1; i >= 0; i--){
+    var p = particles[i];
+    p.x += p.vx * dt; p.y += p.vy * dt; p.r += 9 * dt; p.life -= dt;
+    if (p.life <= 0) particles.splice(i,1);
+  }
+  for (i = floaters.length - 1; i >= 0; i--){
+    floaters[i].y -= 42 * dt; floaters[i].life -= dt;
+    if (floaters[i].life <= 0) floaters.splice(i,1);
+  }
+  if (invuln > 0) invuln -= dt;
+  if (shake > 0) shake = Math.max(0, shake - 46 * dt);
+  if (flash > 0) flash = Math.max(0, flash - 1.7 * dt);
+
+  updateHUD();
+
+  /* sandar */
+  if (S.progress >= 1){
+    var note, sat, dmg = 0;
+    if (S.speed <= 24){ note = 'Sandar mulus di dermaga, penumpang bertepuk tangan.'; sat = 5; }
+    else if (S.speed <= 36){ note = 'Sandar dengan normal di dermaga tujuan.'; sat = 0; }
+    else { note = 'Sandar kasar! Dermaga bergetar dan lambung lecet.'; sat = -8; dmg = 4; }
+    finishSailing(note, sat, dmg);
+  }
+}
+function step(dtSeconds){
+  var dt = clamp(Number(dtSeconds) || 0, 0, 10);
+  var remaining = dt;
+  while (remaining > 0 && S.screen === 'sail' && !S.paused){
+    var chunk = Math.min(remaining, 1/30);
+    updateSail(chunk);
+    remaining -= chunk;
+  }
+  if (S.screen === 'sail') draw();
+  return S;
+}
+function updateHUD(){
+  $('progressFill').style.width = (S.progress * 100).toFixed(1) + '%';
+  $('progressPct').textContent = Math.round(S.progress * 100) + '%';
+  $('hudSpeed').textContent = Math.round(S.speed);
+  $('speedFill').style.width = clamp(S.speed / maxSpeed() * 100, 0, 100) + '%';
+  $('hudHull').textContent = Math.round(S.hull);
+  $('hudHullTxt').textContent = S.hull > 85 ? 'Utuh' : (S.hull > 55 ? 'Lecet' : (S.hull > 25 ? 'Retak' : 'Kritis'));
+  var hf = $('hullFill');
+  hf.style.width = clamp(S.hull, 0, 100) + '%';
+  hf.className = S.hull > 50 ? '' : (S.hull > 25 ? 'mid' : 'low');
+  $('hudSat').textContent = Math.round(S.satisfaction);
+  $('hudPax').textContent = S.passengers;
+  var sf = $('satFill');
+  sf.style.width = clamp(S.satisfaction, 0, 100) + '%';
+  sf.className = S.satisfaction > 55 ? '' : (S.satisfaction > 32 ? 'mid' : 'low');
+}
+
+/* ================= GAMBAR PROSEDURAL ================= */
+function drawIsland(c, isl){
+  c.save(); c.translate(isl.x, isl.y);
+  function path(scale){
+    c.beginPath();
+    isl.pts.forEach(function(p, i){
+      var x = p.x * isl.r * scale, y = p.y * isl.r * scale;
+      if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+    });
+    c.closePath();
+  }
+  path(1.14); c.fillStyle = 'rgba(255,248,232,0.35)'; c.fill();
+  path(1.0);  c.fillStyle = '#e8d29a'; c.fill();
+  path(0.8);  c.fillStyle = '#3f8f5f'; c.fill();
+  path(0.58); c.fillStyle = '#2f7a4c'; c.fill();
+  c.fillStyle = '#256b40';
+  for (var i=0;i<isl.trees;i++){
+    var a = i * 2.4 + isl.r, rr = isl.r * 0.34;
+    c.beginPath(); c.arc(Math.cos(a)*rr, Math.sin(a)*rr*0.7, 5.5, 0, Math.PI*2); c.fill();
+  }
+  c.restore();
+}
+function drawFerry(c, x, y, scale, tilt, ghost){
+  c.save(); c.translate(x, y); c.rotate(tilt || 0); c.scale(scale, scale);
+  if (ghost) c.globalAlpha = 0.45;
+  /* bayangan */
+  c.fillStyle = 'rgba(3,40,44,0.35)';
+  c.beginPath(); c.ellipse(3, 6, 21, 42, 0, 0, Math.PI*2); c.fill();
+  /* lambung */
+  c.beginPath();
+  c.moveTo(0, -44);
+  c.quadraticCurveTo(19, -30, 20, -6);
+  c.lineTo(18, 34);
+  c.quadraticCurveTo(17, 42, 9, 42);
+  c.lineTo(-9, 42);
+  c.quadraticCurveTo(-17, 42, -18, 34);
+  c.lineTo(-20, -6);
+  c.quadraticCurveTo(-19, -30, 0, -44);
+  c.closePath();
+  c.fillStyle = '#fff8e8'; c.fill();
+  c.lineWidth = 2.5; c.strokeStyle = '#173a3e'; c.stroke();
+  /* garis koral */
+  c.save(); c.clip();
+  c.fillStyle = '#f2603c'; c.fillRect(-21, 24, 42, 9);
+  c.fillStyle = '#0e6b6e'; c.fillRect(-21, -44, 42, 12);
+  c.restore();
+  /* geladak & kabin */
+  c.fillStyle = '#f1e2bc';
+  c.beginPath(); c.roundRect(-14, -26, 28, 52, 7); c.fill();
+  c.strokeStyle = 'rgba(23,58,62,0.5)'; c.lineWidth = 1.5; c.stroke();
+  c.fillStyle = '#ffffff';
+  c.beginPath(); c.roundRect(-11, -20, 22, 30, 6); c.fill(); c.stroke();
+  /* jendela */
+  c.fillStyle = '#14586b';
+  for (var i=0;i<4;i++){
+    c.fillRect(-9.5, -16 + i*7, 5, 4.4);
+    c.fillRect(4.5, -16 + i*7, 5, 4.4);
+  }
+  /* anjungan */
+  c.fillStyle = '#173a3e';
+  c.beginPath(); c.roundRect(-8, -27, 16, 7, 3); c.fill();
+  c.fillStyle = '#9fd8e8'; c.fillRect(-6.5, -25.6, 13, 3.4);
+  /* cerobong */
+  c.fillStyle = '#f2603c';
+  c.beginPath(); c.roundRect(-5, 13, 10, 11, 3); c.fill();
+  c.fillStyle = '#173a3e'; c.fillRect(-5, 13, 10, 3.4);
+  /* sekoci oranye */
+  c.fillStyle = '#ff8a3c';
+  c.beginPath(); c.ellipse(-15.5, 2, 3.4, 8, 0, 0, Math.PI*2); c.fill();
+  c.beginPath(); c.ellipse(15.5, 2, 3.4, 8, 0, 0, Math.PI*2); c.fill();
+  c.restore();
+}
+function drawPompong(c, ob){
+  c.save(); c.translate(ob.x, ob.y); c.rotate(Math.sin(ob.seed + S.sailTime * 0.7) * 0.08);
+  c.fillStyle = 'rgba(3,40,44,0.3)';
+  c.beginPath(); c.ellipse(2, 4, 13, 28, 0, 0, Math.PI*2); c.fill();
+  c.beginPath();
+  c.moveTo(0, 30); c.quadraticCurveTo(13, 14, 12, -16); c.quadraticCurveTo(11, -28, 0, -28);
+  c.quadraticCurveTo(-11, -28, -12, -16); c.quadraticCurveTo(-13, 14, 0, 30);
+  c.closePath();
+  c.fillStyle = '#8a5a33'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#5d3c20'; c.stroke();
+  c.fillStyle = '#c9973f'; c.beginPath(); c.roundRect(-8, -12, 16, 20, 4); c.fill();
+  c.fillStyle = '#5d3c20'; c.fillRect(-8, -12, 16, 4);
+  c.fillStyle = '#e8d29a'; c.beginPath(); c.arc(0, 16, 4.5, 0, Math.PI*2); c.fill();
+  c.restore();
+}
+function drawKarang(c, ob){
+  c.save(); c.translate(ob.x, ob.y);
+  c.strokeStyle = 'rgba(255,248,232,0.75)'; c.lineWidth = 3;
+  c.setLineDash([7, 6]); c.lineDashOffset = -S.sailTime * 22;
+  c.beginPath(); c.arc(0, 0, 31 + Math.sin(S.sailTime * 2 + ob.seed) * 2.5, 0, Math.PI*2); c.stroke();
+  c.setLineDash([]);
+  function rock(scale, color){
+    c.beginPath();
+    ob.pts.forEach(function(p, i){
+      var x = p.x * 27 * scale, y = p.y * 27 * scale;
+      if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+    });
+    c.closePath(); c.fillStyle = color; c.fill();
+  }
+  rock(1, '#5d6b66'); rock(0.72, '#77847d'); rock(0.45, '#93a29a');
+  c.fillStyle = 'rgba(255,248,232,0.85)';
+  c.beginPath(); c.arc(-8, -6, 3.4, 0, Math.PI*2); c.arc(7, 4, 2.6, 0, Math.PI*2); c.fill();
+  c.restore();
+}
+function drawKargo(c, ob){
+  c.save(); c.translate(ob.x, ob.y);
+  if (ob.vx < 0) c.scale(-1, 1);
+  c.fillStyle = 'rgba(3,40,44,0.35)';
+  c.beginPath(); c.ellipse(3, 6, 92, 24, 0, 0, Math.PI*2); c.fill();
+  c.beginPath();
+  c.moveTo(96, 0); c.lineTo(74, -20); c.lineTo(-82, -20); c.quadraticCurveTo(-94, -20, -94, 0);
+  c.quadraticCurveTo(-94, 20, -82, 20); c.lineTo(74, 20); c.closePath();
+  c.fillStyle = '#37474f'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = '#1d2b31'; c.stroke();
+  c.fillStyle = '#8c3b2e'; c.fillRect(-94, 12, 178, 8);
+  var colors = ['#c9563c', '#2e7d9b', '#c9973f', '#3f8f5f', '#7a5ba6', '#c9563c'];
+  for (var i=0;i<6;i++){
+    c.fillStyle = colors[i];
+    c.fillRect(-66 + i * 22, -15, 19, 30);
+    c.strokeStyle = 'rgba(0,0,0,0.3)'; c.lineWidth = 1.2;
+    c.strokeRect(-66 + i * 22, -15, 19, 30);
+  }
+  c.fillStyle = '#fff8e8'; c.fillRect(-90, -16, 16, 32);
+  c.fillStyle = '#14586b'; c.fillRect(-88, -12, 12, 7);
+  c.fillStyle = '#f2603c'; c.fillRect(70, -6, 12, 12);
+  c.restore();
+}
+function drawSeaBase(c, w, h, off, weatherId){
+  var g = c.createLinearGradient(0, 0, 0, h);
+  if (weatherId === 'badai'){ g.addColorStop(0, '#0a4a52'); g.addColorStop(1, '#06333a'); }
+  else if (weatherId === 'ombak'){ g.addColorStop(0, '#0d6470'); g.addColorStop(1, '#08474f'); }
+  else { g.addColorStop(0, '#12808c'); g.addColorStop(1, '#0a5560'); }
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+  /* garis peta laut */
+  c.strokeStyle = 'rgba(247,237,214,0.09)'; c.lineWidth = 1;
+  c.beginPath();
+  for (var x = 24; x < w; x += 48){ c.moveTo(x, 0); c.lineTo(x, h); }
+  for (var y = -48 + (off % 48); y < h; y += 48){ c.moveTo(0, y); c.lineTo(w, y); }
+  c.stroke();
+  /* garis rute putus-putus di tengah alur */
+  c.strokeStyle = 'rgba(255,217,138,0.4)'; c.lineWidth = 2.5;
+  c.setLineDash([12, 14]); c.lineDashOffset = off * 1.6;
+  c.beginPath(); c.moveTo(w/2, -10); c.lineTo(w/2, h + 10); c.stroke();
+  c.setLineDash([]);
+}
+function draw(){
+  if (!W || !H) return;
+  var c = ctx;
+  c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  var w = weather();
+  drawSeaBase(c, W, H, scrollOff, S.weather);
+
+  c.save();
+  if (shake > 0) c.translate(rand(-shake, shake) * 0.5, rand(-shake, shake) * 0.5);
+  var bob = Math.sin(S.sailTime * 2.2) * w.shake;
+
+  /* tanda gelombang */
+  c.strokeStyle = 'rgba(255,248,232,' + (0.16 + w.severity * 0.09) + ')';
+  c.lineWidth = 2.2; c.lineCap = 'round';
+  waveMarks.forEach(function(m){
+    var s = m.s * (1 + w.severity * 0.22);
+    c.beginPath();
+    c.arc(m.x - 8*s, m.y, 8*s, Math.PI * 1.12, Math.PI * 1.88);
+    c.arc(m.x + 8*s, m.y, 8*s, Math.PI * 1.12, Math.PI * 1.88);
+    c.stroke();
+  });
+
+  islands.forEach(function(isl){ drawIsland(c, isl); });
+
+  /* cincin navigasi */
+  rings.forEach(function(ring){
+    var pulse = 1 + Math.sin(S.sailTime * 4) * 0.07;
+    c.save(); c.translate(ring.x, ring.y);
+    c.strokeStyle = 'rgba(255,217,138,0.95)'; c.lineWidth = 5;
+    c.setLineDash([13, 9]); c.lineDashOffset = -S.sailTime * 46;
+    c.beginPath(); c.arc(0, 0, ring.r * pulse, 0, Math.PI*2); c.stroke();
+    c.setLineDash([]);
+    c.strokeStyle = 'rgba(255,248,232,0.8)'; c.lineWidth = 2;
+    c.beginPath(); c.arc(0, 0, ring.r * 0.72 * pulse, 0, Math.PI*2); c.stroke();
+    c.fillStyle = '#ffd98a';
+    c.beginPath(); c.arc(0, -ring.r * pulse, 5, 0, Math.PI*2); c.fill();
+    c.restore();
+  });
+
+  obstacles.forEach(function(ob){
+    if (ob.type === 'pompong') drawPompong(c, ob);
+    else if (ob.type === 'karang') drawKarang(c, ob);
+    else drawKargo(c, ob);
+  });
+
+  /* partikel wake & percikan */
+  particles.forEach(function(p){
+    var a = clamp(p.life / p.max, 0, 1) * 0.55;
+    c.fillStyle = p.color + a.toFixed(3) + ')';
+    c.beginPath(); c.arc(p.x, p.y, p.r, 0, Math.PI*2); c.fill();
+  });
+
+  /* feri */
+  var ferryY = H * 0.72 + bob;
+  var tilt = clamp(ferryVX / 1500, -0.24, 0.24) + Math.sin(S.sailTime * 1.7) * 0.012 * (1 + w.severity);
+  var ghost = invuln > 0 && Math.floor(S.sailTime * 12) % 2 === 0;
+  drawFerry(c, S.ferryX, ferryY, 1, tilt, ghost);
+
+  /* hujan badai */
+  if (S.weather === 'badai'){
+    c.strokeStyle = 'rgba(200,232,240,0.5)'; c.lineWidth = 1.6;
+    c.beginPath();
+    for (var i=0;i<70;i++){
+      var rx = ((i * 67.3) + S.sailTime * 260) % (W + 40) - 20;
+      var ry = ((i * 113.7) + S.sailTime * 620) % (H + 40) - 20;
+      c.moveTo(rx, ry); c.lineTo(rx - 6, ry + 17);
+    }
+    c.stroke();
+  }
+  if (S.weather === 'berawan' || S.weather === 'badai'){
+    c.fillStyle = 'rgba(6,45,50,0.10)';
+    for (var j=0;j<3;j++){
+      var cx = ((j * 211 + S.sailTime * 13) % (W + 260)) - 130;
+      var cy = 60 + j * (H / 3);
+      c.beginPath(); c.ellipse(cx, cy, 120, 40, 0, 0, Math.PI*2); c.fill();
+    }
+  }
+
+  /* teks melayang */
+  c.textAlign = 'center';
+  floaters.forEach(function(f){
+    c.globalAlpha = clamp(f.life / 1.2, 0, 1);
+    c.font = '900 19px ui-rounded, system-ui, sans-serif';
+    c.lineWidth = 4; c.strokeStyle = 'rgba(4,43,47,0.8)';
+    c.strokeText(f.text, f.x, f.y);
+    c.fillStyle = f.color;
+    c.fillText(f.text, f.x, f.y);
+    c.globalAlpha = 1;
+  });
+  c.restore();
+
+  /* kilat merah saat tabrakan */
+  if (flash > 0){
+    c.fillStyle = 'rgba(201,58,46,' + (flash * 0.5).toFixed(3) + ')';
+    c.fillRect(0, 0, W, H);
+  }
+  /* label peta */
+  c.save();
+  c.translate(20, H - 18); c.rotate(-Math.PI / 2);
+  c.font = '800 12px ui-rounded, system-ui, sans-serif';
+  c.fillStyle = 'rgba(247,237,214,0.4)'; c.textAlign = 'left';
+  c.fillText('S E L A T   R I A U', 0, 0);
+  c.restore();
+}
+
+/* ---- hero menu: peta Kepri animasi ---- */
+var MENU_ISLANDS = [
+  { x:0.13, y:0.74, r:52, label:'BATAM', seed:12345, labelAbove:true },
+  { x:0.40, y:0.30, r:38, label:'TG. UBAN', seed:777 },
+  { x:0.66, y:0.52, r:46, label:'TG. PINANG', seed:4242 },
+  { x:0.90, y:0.20, r:34, label:'BENAN', seed:99 },
+  { x:0.10, y:0.18, r:30, label:'KARIMUN', seed:31337 }
+];
+MENU_ISLANDS.forEach(function(m){ m.pts = blobPoints(m.seed, 11); m.trees = 5; });
+function drawMenu(now){
+  var mw = menuCanvas.clientWidth || 560, mh = 300;
+  if (menuCanvas.width !== Math.round(mw * DPR)) resizeCanvas();
+  var c = mctx;
+  c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawSeaBase(c, mw, mh, (now * 0.012) % 48, 'cerah');
+  c.strokeStyle = 'rgba(255,248,232,0.14)'; c.lineWidth = 2.2; c.lineCap = 'round';
+  for (var i=0;i<16;i++){
+    var wx = ((i * 97.7) % mw), wy = ((i * 61.3 + now * 0.014) % (mh + 20)) - 10;
+    c.beginPath(); c.arc(wx - 8, wy, 8, Math.PI*1.12, Math.PI*1.88); c.arc(wx + 8, wy, 8, Math.PI*1.12, Math.PI*1.88); c.stroke();
+  }
+  /* rute putus-putus antar pulau */
+  var pts = MENU_ISLANDS.map(function(m){ return { x:m.x*mw, y:m.y*mh }; });
+  c.strokeStyle = 'rgba(255,217,138,0.85)'; c.lineWidth = 3;
+  c.setLineDash([10, 9]); c.lineDashOffset = -now * 0.03;
+  c.beginPath();
+  c.moveTo(pts[0].x, pts[0].y);
+  c.quadraticCurveTo(mw*0.30, mh*0.62, pts[1].x, pts[1].y);
+  c.quadraticCurveTo(mw*0.55, mh*0.30, pts[2].x, pts[2].y);
+  c.quadraticCurveTo(mw*0.82, mh*0.42, pts[3].x, pts[3].y);
+  c.stroke(); c.setLineDash([]);
+  MENU_ISLANDS.forEach(function(m){
+    drawIsland(c, { x:m.x*mw, y:m.y*mh, r:m.r, pts:m.pts, trees:m.trees });
+    c.font = '900 11px ui-rounded, system-ui, sans-serif';
+    c.textAlign = 'center';
+    c.lineWidth = 3.5; c.strokeStyle = 'rgba(4,43,47,0.75)';
+    var ly = m.labelAbove ? m.y*mh - m.r*0.72 - 8 : m.y*mh + m.r*0.72 + 14;
+    c.strokeText(m.label, m.x*mw, ly);
+    c.fillStyle = '#fff8e8';
+    c.fillText(m.label, m.x*mw, ly);
+  });
+  /* feri menyusuri rute */
+  var t = (now * 0.000045) % 1;
+  var seg = t * 3, si = Math.min(2, Math.floor(seg)), st = seg - si;
+  var P = [pts[0], {x:mw*0.30,y:mh*0.62}, pts[1], {x:mw*0.55,y:mh*0.30}, pts[2], {x:mw*0.82,y:mh*0.42}, pts[3]];
+  var a = P[si*2], b = P[si*2+1], d = P[si*2+2];
+  var fx = (1-st)*(1-st)*a.x + 2*(1-st)*st*b.x + st*st*d.x;
+  var fy = (1-st)*(1-st)*a.y + 2*(1-st)*st*b.y + st*st*d.y;
+  var gx = 2*(1-st)*(b.x-a.x) + 2*st*(d.x-b.x);
+  var gy = 2*(1-st)*(b.y-a.y) + 2*st*(d.y-b.y);
+  c.fillStyle = 'rgba(255,248,232,0.4)';
+  for (var k=1;k<=4;k++){
+    c.beginPath(); c.arc(fx - gx*0.09*k, fy - gy*0.09*k, 3 + k*1.6, 0, Math.PI*2); c.fill();
+  }
+  drawFerry(c, fx, fy, 0.62, Math.atan2(gy, gx) + Math.PI/2, false);
+  /* kompas */
+  c.save(); c.translate(mw - 42, 44);
+  c.strokeStyle = 'rgba(255,217,138,0.8)'; c.lineWidth = 1.8;
+  c.beginPath(); c.arc(0, 0, 24, 0, Math.PI*2); c.stroke();
+  c.fillStyle = '#ffd98a';
+  c.beginPath(); c.moveTo(0, -22); c.lineTo(5, 0); c.lineTo(-5, 0); c.closePath(); c.fill();
+  c.fillStyle = 'rgba(255,248,232,0.75)';
+  c.beginPath(); c.moveTo(0, 22); c.lineTo(5, 0); c.lineTo(-5, 0); c.closePath(); c.fill();
+  c.font = '900 12px ui-rounded, system-ui, sans-serif'; c.textAlign = 'center';
+  c.fillStyle = '#ffd98a'; c.fillText('U', 0, -30);
+  c.restore();
+}
+
+/* ================= INPUT ================= */
+function bindHold(id, key){
+  var el = $(id);
+  function on(e){ e.preventDefault(); ensureAudio(); input[key] = true; el.classList.add('held'); }
+  function off(e){ if (e) e.preventDefault(); input[key] = false; el.classList.remove('held'); }
+  el.addEventListener('pointerdown', on);
+  el.addEventListener('pointerup', off);
+  el.addEventListener('pointerleave', off);
+  el.addEventListener('pointercancel', off);
+  el.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+}
+bindHold('btnLeft', 'left');
+bindHold('btnRight', 'right');
+bindHold('btnGas', 'gas');
+bindHold('btnBrake', 'brake');
+
+var KEYMAP = {
+  ArrowLeft:'left', KeyA:'left', ArrowRight:'right', KeyD:'right',
+  ArrowUp:'gas', KeyW:'gas', ArrowDown:'brake', KeyS:'brake'
+};
+var BTN_FOR = { left:'btnLeft', right:'btnRight', gas:'btnGas', brake:'btnBrake' };
+window.addEventListener('keydown', function(e){
+  if (e.code === 'KeyP' || e.code === 'Escape'){
+    if (S.screen === 'sail') setPaused(!S.paused);
+    return;
+  }
+  var key = KEYMAP[e.code];
+  if (key && S.screen === 'sail'){
+    e.preventDefault();
+    input[key] = true;
+    $(BTN_FOR[key]).classList.add('held');
+  }
+});
+window.addEventListener('keyup', function(e){
+  var key = KEYMAP[e.code];
+  if (key){
+    input[key] = false;
+    $(BTN_FOR[key]).classList.remove('held');
+  }
+});
+
+/* seret di canvas untuk mengemudi */
+var dragging = false;
+function canvasX(e){
+  var rect = canvas.getBoundingClientRect();
+  return clamp(e.clientX - rect.left, 30, W - 30);
+}
+canvas.addEventListener('pointerdown', function(e){
+  ensureAudio(); dragging = true; input.dragX = canvasX(e);
+  try { canvas.setPointerCapture(e.pointerId); } catch(err){}
+});
+canvas.addEventListener('pointermove', function(e){
+  if (dragging) input.dragX = canvasX(e);
+});
+function endDrag(){ dragging = false; input.dragX = null; }
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+
+function setPaused(v){
+  if (S.screen !== 'sail') return;
+  S.paused = !!v;
+  $('pauseOverlay').classList.toggle('open', S.paused);
+}
+
+/* ================= TOMBOL ================= */
+$('btnStart').addEventListener('click', function(){ ensureAudio(); sndClick(); startGame(); });
+$('btnHow').addEventListener('click', function(){ $('howOverlay').classList.add('open'); });
+$('btnCloseHow').addEventListener('click', function(){ $('howOverlay').classList.remove('open'); sndClick(); });
+$('howOverlay').addEventListener('click', function(e){ if (e.target === this) this.classList.remove('open'); });
+$('btnSail').addEventListener('click', function(){ ensureAudio(); startSail(); });
+$('btnPause').addEventListener('click', function(){ setPaused(true); });
+$('btnResume').addEventListener('click', function(){ setPaused(false); });
+$('btnRestartPause').addEventListener('click', function(){
+  $('pauseOverlay').classList.remove('open'); S.paused = false; startGame();
+});
+$('btnMenuPause').addEventListener('click', function(){
+  $('pauseOverlay').classList.remove('open'); S.paused = false; showScreen('menu');
+});
+$('btnSound').addEventListener('click', function(){
+  S.muted = !S.muted;
+  this.textContent = S.muted ? 'Suara: Mati' : 'Suara: Nyala';
+  if (!S.muted){ ensureAudio(); sndClick(); }
+});
+$('btnToShop').addEventListener('click', function(){
+  sndClick();
+  if (S.bankrupt) gameOver('bangkrut');
+  else showScreen('shop');
+});
+$('btnNextDay').addEventListener('click', function(){ sndClick(); nextDay(); });
+$('btnRestart').addEventListener('click', function(){ ensureAudio(); startGame(); });
+$('btnRestartOver').addEventListener('click', function(){ ensureAudio(); startGame(); });
+$('btnMenuFinal').addEventListener('click', function(){ showScreen('menu'); });
+$('btnMenuOver').addEventListener('click', function(){ showScreen('menu'); });
+
+/* ================= LOOP UTAMA ================= */
+var lastT = 0;
+function loop(now){
+  requestAnimationFrame(loop);
+  if (!lastT) lastT = now;
+  var dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+  if (S.screen === 'sail'){
+    if (!S.paused) updateSail(dt);
+    draw();
+  } else if (S.screen === 'menu'){
+    drawMenu(now);
+  }
+}
+
+/* ================= API VERIFIKASI ================= */
+window.__FERI__ = {
+  ROUTES: ROUTES,
+  WEATHERS: WEATHERS,
+  EVENTS: EVENTS,
+  UPGRADES: UPGRADES,
+  getState: function(){ return window.S; },
+  startGame: startGame,
+  chooseRoute: chooseRoute,
+  startSail: startSail,
+  buyUpgrade: buyUpgrade,
+  repairHull: repairHull,
+  nextDay: nextDay,
+  step: step,
+  setInput: function(patch){
+    if (!patch) return;
+    ['left','right','gas','brake'].forEach(function(k){
+      if (k in patch) input[k] = !!patch[k];
+    });
+    if ('dragX' in patch) input.dragX = patch.dragX;
+  },
+  setPaused: setPaused,
+  getEntities: function(){ return { obstacles: obstacles, rings: rings }; }
+};
+
+/* ================= INIT ================= */
+resizeCanvas();
+renderMenu();
+showScreen('menu');
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
